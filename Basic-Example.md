@@ -8,6 +8,8 @@ Let's run pbngen with the following options; since we know there are only three 
 
 In the `dummy_out` directory we specified we will find four output files. 
 
+This first one is a good representation of what your painted PbN canvas should look like when completed:
+
 ![PbN guide output file](https://github.com/scottvr/pbngen/blob/d861cbc70cd1a9f97d8dc8503be68a010f0a8813/assets/dummy_out/pbn_guide-ncolor_quantized.png)
 
 Because our input image was so simple, you'll see that this image looks mostly exactly like the input image. We did not supply an input palette (say, of colors of paint we have on hand) nor did we specify a print canvas size, so the image is identical.
