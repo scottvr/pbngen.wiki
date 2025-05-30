@@ -1,4 +1,4 @@
-So now that we've seen a [Basic Usage Example](https://github.com/scottvr/pbngen/wiki/Basic-Example) let's explore a slightly more complex input image, along with some more advanced usage of options.
+### So now that we've seen a [Basic Usage Example](https://github.com/scottvr/pbngen/wiki/Basic-Example) let's explore a slightly more complex input image, along with some more advanced usage of options.
 
 `maximo-clippy.png`
 
