@@ -205,3 +205,8 @@ def find_stable_label_pixel(region_mask: xp.ndarray) -> tuple[int, int]:
 
     # Return as (x, y) tuple of Python ints
     return (int(best_x_xp.item()), int(best_y_xp.item()))
+```
+
+But wait... there's more! While this version is faster than the initial version, we find - to my surprise - that since we've made the switch to use CuPy when possible, that the GPU-accelerated version now runs *slower* than its CPU equivalent; that is, the NumPy version is faster than its CuPy counterpart. Why is this and what can we do about it?
+
+[coming soon, I'll finish this doc with the custom CUDA kernel explanation and benefits]
