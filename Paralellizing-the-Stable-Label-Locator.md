@@ -109,7 +109,7 @@ except ImportError:
 
 This imports CuPy if CUDA is available, and falls back to importing NumPy if not, attaching either to the namespace `xp` (traditionally NumPy is imported as `np`) allowing me to avoid all of the if/else's I initially worried about. With this done, we can access whichever is available of NumPy or CuPy's shape() and nonzero(), etc methods with a single syntax of xp.shape() and xp.nonzero, etc.
 
-With that done, we're ready to start optimizing this function and create a helper function:
+With that done, we're ready to start optimizing find_stable_label_pixel() and create a helper function similar to sameCount()/same_count():
 
 1. Directional Run-Length Calculation:
 
