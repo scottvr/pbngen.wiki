@@ -1,6 +1,17 @@
 [PbNgen](https://github.com/scottvr/pbngen)'s "stable label" placement algorithm is based on this snippet from Daniel Munro's PBNify:
 
 ``` javascript
+var sameCount = function(mat, x, y, incX, incY) {
+    var value = mat[y][x];
+    var count = -1;
+    while (x >= 0 && x < mat[0].length && y >= 0 && y < mat.length && mat[y][x] == value) {
+	count++;
+	x += incX;
+	y += incY;
+    }
+    return count;
+};
+
 var getLabelLoc = function(mat, region) {
     var bestI = 0;
     var best = 0;
