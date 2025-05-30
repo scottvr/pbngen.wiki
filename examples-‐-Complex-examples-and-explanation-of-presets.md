@@ -1,4 +1,4 @@
-Here we will use one of the painterly filters, creating a complex pbn canvas which we will variously fill with palette index overlays and explain how the presets work. A lot will be covered but this is where you'll really learn to leverage the power of the command-line options.
+### Here we will use one of the painterly filters, creating a complex pbn canvas which we will variously fill with palette index overlays and explain how the presets work. A lot will be covered but this is where you'll really learn to leverage the power of the command-line options.
 
 `our source image, skull_render.png`
 
