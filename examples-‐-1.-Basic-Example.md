@@ -1,4 +1,4 @@
-We'll start with a very basic input image.
+### We'll start with a very basic input image.
 
 `dummy_input.png`
 
