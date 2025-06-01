@@ -7,8 +7,8 @@ source image `rachels_cats.jpg` (Bonnie & Clyde)
 ![Rachel's cats, Bonnie and Clyde](https://github.com/scottvr/pbngen/blob/ca93455977611d82fece8e9289d86bbfc05e33c7/assets/rachels_cats.jpg)
 
 Command-line used:
-```python 
-pbngen.py \
+``` bash 
+python pbngen.py \
     rachels_cats.jpg \
     rachels_cats-out \
     --canvas-size 8x6in \
