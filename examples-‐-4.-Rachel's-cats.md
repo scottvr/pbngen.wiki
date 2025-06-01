@@ -1,4 +1,4 @@
-### Here we will use a complex and "busy" input image, of two cats on a stripey/textured couch, with many colored tchotchkes in the background. The owner of the cats requested the output should take a hint from the PbN kits of the 1970's in its painterliness and palette. Luckily, the input image's palette contained colors not requiring any massaging to get that look. :-)
+### Here we will use a complex and "busy" input image, of two cats on a stripey/textured couch, with many colored quilts, frames, and tchotchkes in the background. The owner of the cats requested the output should take a hint from the PbN kits of the 1970's in its painterliness and palette. Luckily, the input image's palette contained colors not requiring any massaging to get that look. :-)
 
 source image `rachels_cats.jpg` (Bonnie & Clyde)
 
