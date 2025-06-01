@@ -7,7 +7,7 @@ source image `rachels_cats.jpg` (Bonnie & Clyde)
 ![Rachel's cats, Bonnie and Clyde](https://github.com/scottvr/pbngen/blob/ca93455977611d82fece8e9289d86bbfc05e33c7/assets/rachels_cats.jpg)
 
 Command-line used:
-`python pbngen.py \
+```python pbngen.py \
     rachels_cats.jpg \
     rachels_cats-out \
     --canvas-size 8x6in \
@@ -19,7 +19,7 @@ Command-line used:
     --min-scaling-font-size 6 \
     --label-color #88ddcc \
     --no-cruft \
-    -y`
+    -y```
 
 The above command will result in a 24 color palette and corresponding swatch.
 
