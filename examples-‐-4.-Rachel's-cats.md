@@ -19,7 +19,8 @@ Command-line used:
     --min-scaling-font-size 6 \
     --label-color #88ddcc \
     --no-cruft \
-    -y```
+    -y
+```
 
 The above command will result in a 24 color palette and corresponding swatch.
 
