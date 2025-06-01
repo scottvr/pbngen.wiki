@@ -6,7 +6,7 @@
 
 That would be quite difficult to fit visible palette index numbers, so doesn't make a good paint-by-number candidate. What if we first pass it through one of our `painterly` filters? This command-line is going to be the biggest so far, but each option will be explained as we go along:
 
-`python pbngen.py --num-colors 4 skull_render.png skull-med-24-8-3-diag-out -y --canvas-size 12x12in  --font-size 8 --dpi 72 --style painterly-med  --complexity master --bpp 8 --no-frequency-sort-palette --num-brushes 3 --brush-size 24 --brush-step 8 --label-strategy diagonal`
+`python pbngen.py --num-colors 4 skull_render.png skull-med-24-8-3-diag-out -y --canvas-size 12x12in  --font-size 8 --dpi 72 --filter painterly-med  --complexity master --bpp 8 --no-frequency-sort-palette --num-brushes 3 --brush-size 24 --brush-step 8 --label-strategy diagonal`
 
 You see that we have restricted our output to a four color palette with `--num-colors 4`. Our resultant palette:
 
