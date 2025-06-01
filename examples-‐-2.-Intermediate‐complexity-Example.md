@@ -6,7 +6,14 @@
 
 You'll see that this image has a little more detail than the "dummy" image we used for the Basic Example. We'll want to use more colors, and probably want to specify the size of canvas we'll want to paint him to. Let's try:
 
-`python pbngen.py --num-colors 6 maximo-clippy.png maximo-6-out -y --canvas-size 5x7in --complexity beginner --font-size 10 --dpi 150`
+``` bash
+python pbngen.py \
+    maximo-clippy.png maximo-6-out \
+    --canvas-size 5x7in \
+    --complexity beginner \
+    --font-size 10 \
+    --dpi 150
+```
 
 The `-y` option tells pbngen to overwrite any existing files in the output directory `maximo-6-out`, we've specified a canvas size of 5x7", a font-size of 10 and a DPI of 150. This image is not too complex so we'll use sensible defaults with `--complexity beginner` for any unspecified options. Our output files:
 
