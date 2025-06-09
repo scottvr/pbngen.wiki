@@ -1,4 +1,5 @@
-[PbNgen](https://github.com/scottvr/pbngen)'s "stable label" placement algorithm is based on this snippet from Daniel Munro's PBNify:
+[PbNgen](https://github.com/scottvr/pbngen)'s "stable label" placement algorithm is based on this javascript
+snippet from Daniel Munro's PBNify:
 
 ``` javascript
 var sameCount = function(mat, x, y, incX, incY) {
