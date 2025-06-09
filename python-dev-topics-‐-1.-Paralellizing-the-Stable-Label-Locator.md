@@ -223,7 +223,7 @@ def find_stable_label_pixel(region_mask: xp.ndarray) -> tuple[int, int]:
 
 While this version is faster than the initial version, we find - to my surprise - that since we've made the switch to use CuPy when possible, that the GPU-accelerated version now runs ***slower*** than its CPU equivalent; that is, the NumPy version is faster than its CuPy counterpart. In fact, my i9-10980HK ran a stable label benchmark looping 300 times on a 1000x1000 array ~50% populated with 1's in roughly 1/10 of the time it took my RTX-2070 Super to run the same benchmark. In a Google Colab environment, the two-core Xeon performed the benchmark 5x faster than its Tesla T4 GPU. Why is this and what can we do about it?
 
-1. Overhead of GPU Kernel Launches vs. Workload per Kernel:
+1. **Overhead of GPU Kernel Launches vs. Workload per Kernel**:
 - The Loop in _scan_runs_rowwise_left_to_right: This is the most likely culprit. The function contains a Python for loop:
 ``` python
 for i in range(n-2, -1, -1):
@@ -235,20 +235,20 @@ When xp is CuPy, each iteration of this Python loop issues separate operations o
 - **Kernel Launch Latency**: Launching a kernel on the GPU has a certain amount of overhead (latency). If the actual work done by each kernel is very quick (which it might be for simple operations on 1D slices of 1000 elements), this launch latency can dominate the execution time.
 - NumPy, being implemented in C, can execute similar iterative logic over arrays within highly optimized, compiled C loops without the Python interpreter overhead for each step of the scan. This can be much more efficient for this type of operation if the parallelism within each step isn't massive enough to hide GPU latencies.
 
-2. Nature of the Algorithm (Sequential Dependencies):
+2. **Nature of the Algorithm (Sequential Dependencies)**:
 - The scan operation (_scan_runs_rowwise_left_to_right) has an inherent sequential dependency: calculating counts[:, i] depends on counts[:, i+1]. While operations on the slices within each iteration are parallelized across the slice's elements, the overall scan across the i dimension is iterative. GPUs excel when there's massive data parallelism with fewer sequential steps.
 
-3. Memory Operations and Type Casting:
+3. **Memory Operations and Type Casting**:
 - astype(int) and astype(bool): Inside the loop, current_matrix_int[:, i].astype(bool) is called in each iteration. current_matrix_int itself is created via matrix_rows.astype(int). These repeated type conversions on array slices create temporary arrays and involve memory operations. For CuPy, this means new GPU memory allocations/operations and kernel calls for the casts. The overhead might be more pronounced for CuPy per call from Python than for NumPy's internal C implementation.
 
-4. CPU Strengths:
+4. **CPU Strengths**:
 - **High Clock Speeds and IPC**: The i9-10980HK is a fairly powerful CPU. For tasks that don't perfectly map to the GPU's massively parallel architecture or are bottlenecked by sequential Python control, a fast CPU can outperform a GPU.
 - **Cache Hierarchy**: Modern CPUs have sophisticated cache hierarchies. If the working set for each step of the NumPy operation fits well within these caches, access can be extremely fast. 1MB (for a 1000x1000 uint8 array) fits well within the i9's on-chip cache.
 
-5. Small Work Items in the Python Loop:
+5. **Small Work Items in the Python Loop**:
 - Even though the entire array is 1 million elements, the operations inside the Python loop in _scan_runs_rowwise_left_to_right are on slices (e.g., counts[:, i+1] which is a 1D array of HEIGHT or WIDTH elements). If these slices are processed very quickly by a single GPU kernel, the Python dispatch time becomes dominant.
 
-In summary, the repeated invocation of CuPy operations on array slices from a Python loop within your scan function is the most probable reason for the GPU being slower. Each call has an overhead, and for ~1000 iterations per scan, and 4 scans per find_stable_label_pixel call, this adds up significantly more for the GPU version than for NumPy's highly optimized internal C loops.
+In summary, the repeated invocation of CuPy operations on array slices from a Python loop within our scan function is the most probable reason for the GPU being slower. Each call has an overhead, and for ~1000 iterations per scan, and 4 scans per find_stable_label_pixel call, this adds up significantly more for the GPU version than for NumPy's highly optimized internal C loops.
 
 In addition to the overhead of 1000 separate kernel launch sequences, inside _scan_runs_rowwise_left_to_right, operations like counts[:, i] access columns of the counts array. When the arrays are stored in row-major order (C-contiguous, default for NumPy/CuPy), accessing a column involves strided memory access (jumping width elements to get to the next element in the column). GPUs achieve best memory bandwidth with coalesced memory access (threads in a warp accessing contiguous memory locations). Strided access can be significantly slower and underutilize memory bandwidth.
 
