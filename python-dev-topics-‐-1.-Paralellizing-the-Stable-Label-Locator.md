@@ -1,4 +1,4 @@
-# [PbNgen](https://github.com/scottvr/pbngen)'s "stable label" placement algorithm is based on this snippet from Daniel Munro's PBNify:
+[PbNgen](https://github.com/scottvr/pbngen)'s "stable label" placement algorithm is based on this snippet from Daniel Munro's PBNify:
 
 ``` javascript
 var sameCount = function(mat, x, y, incX, incY) {
@@ -83,7 +83,7 @@ def find_stable_label_pixel(region_mask):
 
 You can see that while it is already operating on pixels stored in a NumPy ndarray, this is far from optimal and just brutishly iterates over every nonzero pixel. This was still the most graceful, but also by far the slowest of my three algorithms used, and since I wanted to carpet the colored regions with repeating palette index digits and not just place one single well placed digit in a region, I relegated this new routine for when my app needed to find the best place to put tricky labels in small regions that wouldn't conveniently fit a ["quincunx"](https://en.wikipedia.org/wiki/Quincunx) of `tile-spacing` dimensions. But even this, when iterating over millions of pixels in hundreds of regions caused me to be unable to use this elegant method. If only there was a way to hardware-accelerate the calculations! 
 
-GPUs are tremendously good at carrying out parallel calculations, which is what made them initially so good for, well, [Graphics](https://en.wikipedia.org/wiki/Graphics_processing_unit) but aside from making *use* of CUDA-accelerated code such as PyTorch, I don't have the maths background to do much more than say "matrix math" and "vector" at the right time to sound smarter. Enter the LLM.
+GPUs are tremendously good at carrying out parallel calculations, which is what made them initially so good for, well, *graphics*... but aside from making *use* of CUDA-accelerated code such as PyTorch, I don't have the maths background to do much more than say "matrix" and "vector" at the right time to sound smarter so I though that writing this for CUDA properly, quickly, would be beyond me. Enter the LLM.
 
 I asked Google Gemini Alpha 2.5 Pro if it knew how I could improve the performance of these many small, repetitive calculations by GPU-optimizing the code. Gemini did not disappoint me, in fact with this one function I was able to realize a 50x performance boost (yes 50x - 5000%, not 50%!) in a feature I am developing for PbNgen (called `blobify`) by optimizing this single function, as it was iterating over millions of pixels in hundreds of regions.
 
@@ -218,6 +218,119 @@ def find_stable_label_pixel(region_mask: xp.ndarray) -> tuple[int, int]:
     return (int(best_x_xp.item()), int(best_y_xp.item()))
 ```
 
-But wait... there's more! While this version is faster than the initial version, we find - to my surprise - that since we've made the switch to use CuPy when possible, that the GPU-accelerated version now runs *slower* than its CPU equivalent; that is, the NumPy version is faster than its CuPy counterpart. Why is this and what can we do about it?
+But wait... there's more! While this version is faster than the initial version, we find - to my surprise - that since we've made the switch to use CuPy when possible, that the GPU-accelerated version now runs *slower* than its CPU equivalent; that is, the NumPy version is faster than its CuPy counterpart. In fact, my i9-10980HK ran a stable label benchmark looping 300 times on a 1000x1000 array ~50% populated with 1's in roughly 1/10 of the time it took my RTX-2070 Super to run the same benchmark. IN a Google Colab environment, the two-core Xeon performed the benchmark 5x faster than its Tesla T4 GPU. Why is this and what can we do about it?
 
-[coming soon, I'll finish this doc with the custom CUDA kernel implementation and explanation]
+1. Overhead of GPU Kernel Launches vs. Workload per Kernel:
+- The Loop in _scan_runs_rowwise_left_to_right: This is the most likely culprit. The function contains a Python for loop:
+``` python
+for i in range(n-2, -1, -1):
+    is_one_in_current_col = current_matrix_int[:, i].astype(bool)
+    counts[:, i] = (counts[:, i+1] + 1) * is_one_in_current_col
+```
+When xp is CuPy, each iteration of this Python loop issues separate operations on GPU arrays (slicing, astype, arithmetic). For an array width/height (n) of 1000, this loop runs nearly 1000 times. This means roughly 1000 sequences of small GPU kernels are being launched from Python.
+
+- **Kernel Launch Latency**: Launching a kernel on the GPU has a certain amount of overhead (latency). If the actual work done by each kernel is very quick (which it might be for simple operations on 1D slices of 1000 elements), this launch latency can dominate the execution time.
+- NumPy, being implemented in C, can execute similar iterative logic over arrays within highly optimized, compiled C loops without the Python interpreter overhead for each step of the scan. This can be much more efficient for this type of operation if the parallelism within each step isn't massive enough to hide GPU latencies.
+
+2. Nature of the Algorithm (Sequential Dependencies):
+- The scan operation (_scan_runs_rowwise_left_to_right) has an inherent sequential dependency: calculating counts[:, i] depends on counts[:, i+1]. While operations on the slices within each iteration are parallelized across the slice's elements, the overall scan across the i dimension is iterative. GPUs excel when there's massive data parallelism with fewer sequential steps.
+
+3. Memory Operations and Type Casting:
+- astype(int) and astype(bool): Inside the loop, current_matrix_int[:, i].astype(bool) is called in each iteration. current_matrix_int itself is created via matrix_rows.astype(int). These repeated type conversions on array slices create temporary arrays and involve memory operations. For CuPy, this means new GPU memory allocations/operations and kernel calls for the casts. The overhead might be more pronounced for CuPy per call from Python than for NumPy's internal C implementation.
+
+4. CPU Strengths:
+- **High Clock Speeds and IPC**: The i9-10980HK is a fairly powerful CPU. For tasks that don't perfectly map to the GPU's massively parallel architecture or are bottlenecked by sequential Python control, a fast CPU can outperform a GPU.
+- **Cache Hierarchy**: Modern CPUs have sophisticated cache hierarchies. If the working set for each step of the NumPy operation fits well within these caches, access can be extremely fast. 1MB (for a 1000x1000 uint8 array) fits well within the i9's on-chip cache.
+
+5. Small Work Items in the Python Loop:
+- Even though the entire array is 1 million elements, the operations inside the Python loop in _scan_runs_rowwise_left_to_right are on slices (e.g., counts[:, i+1] which is a 1D array of HEIGHT or WIDTH elements). If these slices are processed very quickly by a single GPU kernel, the Python dispatch time becomes dominant.
+
+In summary, the repeated invocation of CuPy operations on array slices from a Python loop within your scan function is the most probable reason for the GPU being slower. Each call has an overhead, and for ~1000 iterations per scan, and 4 scans per find_stable_label_pixel call, this adds up significantly more for the GPU version than for NumPy's highly optimized internal C loops.
+
+In addition to the overhead of 1000 separate kernel launch sequences, inside _scan_runs_rowwise_left_to_right, operations like counts[:, i] access columns of the counts array. When the arrays are stored in row-major order (C-contiguous, default for NumPy/CuPy), accessing a column involves strided memory access (jumping width elements to get to the next element in the column). GPUs achieve best memory bandwidth with coalesced memory access (threads in a warp accessing contiguous memory locations). Strided access can be significantly slower and underutilize memory bandwidth.
+
+So, the goal is to give the GPU a larger chunk of work to do with fewer interruptions from the Python interpreter. How do we do this? 
+
+Gemini suggested a custom CUDA kernel, which sounded daunting and perhaps overkill for a command-line paint-by-numbers app. But then I remembered Numba, which I have never used and in fact only learned about when searching some unrelated CUDA error message and at the time just made a mental note to learn what it is. So, what is it?
+
+To quote from the Numba "5-Minute Guide":
+> Numba is a just-in-time compiler for Python that works best on code that uses NumPy arrays and functions, and loops. The most common way to use Numba is through its collection of decorators that can be applied to your functions to instruct Numba to compile them. When a call is made to a Numba-decorated function it is compiled to machine code “just-in-time” for execution and all or part of your code can subsequently run at native machine code speed!
+>
+>Out of the box Numba works with the following:
+OS: Windows (64 bit), OSX, Linux (64 bit). Unofficial support on *BSD.
+Architecture: x86, x86_64, ppc64le, armv8l (aarch64), M1/Arm64.
+GPUs: Nvidia CUDA.
+CPython
+NumPy 1.22 - 1.26
+
+**Note: the Numba CUDA target is deprecated and is now maintained in the NVIDIA package numba-cuda, but docs have not yet been updated.**
+
+Awesome, but it still sounds like there may be a steep learning curve to go from CuPy to a custom CUDA kernel, Numba JIT or otherwise. So.. what do we do?
+
+The core idea is to take the logic from the Python loop within _scan_runs_rowwise_left_to_right and move it into a function that Numba can compile into a CUDA kernel. This kernel will then be launched once from Python, and the GPU will execute the scan for all rows (or many rows) in parallel, without the Python interpreter being involved in each step of the scan.
+
+The numba documentation gives this example:
+``` python
+@cuda.jit
+def increment_by_one(an_array):
+    pos = cuda.grid(1)
+    if pos < an_array.size:
+        an_array[pos] += 1
+```
+
+For our scan operation, we can parallelize by assigning each GPU thread to process one entire row of the input matrix, pretty much exactly following that example:
+
+``` python
+@cuda.jit(cache=True)
+def scan_rows_kernel_for_gpu(matrix_in_gpu, counts_out_gpu, num_cols):
+    pos = cuda.grid(1)
+    if pos < matrix_in_gpu.shape[0]:
+        if num_cols > 0:
+            counts_out_gpu[pos, num_cols - 1] = matrix_in_gpu[pos, num_cols - 1]
+            for i in range(num_cols - 2, -1, -1):
+                if matrix_in_gpu[pos, i] == 1:
+                    counts_out_gpu[pos, i] = counts_out_gpu[pos, i + 1] + 1
+                else:
+                    counts_out_gpu[pos, i] = 0
+```
+
+Then our find_stable_label_pixel() implementation becomes:
+
+``` python
+def find_stable_label_pixel(region_mask: xp.ndarray) -> tuple[int, int]:
+    h, w = region_mask.shape
+    if xp.sum(region_mask) == 0: return (w // 2, h // 2)
+    
+    def _scan_runs_rowwise_left_to_right(matrix_rows: xp.ndarray) -> xp.ndarray:
+        num_rows, num_cols = matrix_rows.shape
+        counts = xp.zeros_like(matrix_rows, dtype=xp.int32)
+        if num_cols == 0: return counts
+        if GPU_ENABLED and xp.__name__ == 'cupy':
+            matrix_for_kernel = matrix_rows.astype(xp.uint8) if matrix_rows.dtype == bool else matrix_rows
+            threads_per_block = 256
+            blocks_per_grid = (num_rows + (threads_per_block - 1)) // threads_per_block
+            scan_rows_kernel_for_gpu[blocks_per_grid, threads_per_block](matrix_for_kernel, counts, num_cols)
+        else:
+            matrix_int = matrix_rows.astype(int)
+            counts[:, num_cols - 1] = matrix_int[:, num_cols - 1]
+            for i in range(num_cols - 2, -1, -1):
+                counts[:, i] = (counts[:, i + 1] + 1) * matrix_int[:, i]
+        return counts
+    counts_r = _scan_runs_rowwise_left_to_right(region_mask)
+    counts_l = xp.fliplr(_scan_runs_rowwise_left_to_right(xp.fliplr(region_mask)))
+    mask_T = region_mask.T
+    counts_d = _scan_runs_rowwise_left_to_right(mask_T).T
+    counts_u = xp.fliplr(_scan_runs_rowwise_left_to_right(xp.fliplr(mask_T))).T
+    score_val_r = xp.maximum(0, counts_r - 1)
+    score_val_l = xp.maximum(0, counts_l - 1)
+    score_val_d = xp.maximum(0, counts_d - 1)
+    score_val_u = xp.maximum(0, counts_u - 1)
+    scores = score_val_r * score_val_l * score_val_d * score_val_u
+    flat_idx = xp.argmax(scores)
+    best_y_xp, best_x_xp = xp.unravel_index(flat_idx, scores.shape)
+    return (int(best_x_xp.item()), int(best_y_xp.item()))
+```
+
+And, after installing numba-cuda12x to match my RTX2070's CUDA 12.9, we see a 15x performance improvement in our GPU path, making it now outperform our prior GPU optimization attempt by 1500%, and the CPU version by 50%. I'm happy with this.
+
+I hope this helps someone else discover the joy of Numba and JITting a CUDA kernel in Python using numba-cuda. Thanks to Gemini 2.5 Pro for the help!
