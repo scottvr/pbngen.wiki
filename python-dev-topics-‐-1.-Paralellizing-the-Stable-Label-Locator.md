@@ -218,7 +218,9 @@ def find_stable_label_pixel(region_mask: xp.ndarray) -> tuple[int, int]:
     return (int(best_x_xp.item()), int(best_y_xp.item()))
 ```
 
-But wait... there's more! While this version is faster than the initial version, we find - to my surprise - that since we've made the switch to use CuPy when possible, that the GPU-accelerated version now runs *slower* than its CPU equivalent; that is, the NumPy version is faster than its CuPy counterpart. In fact, my i9-10980HK ran a stable label benchmark looping 300 times on a 1000x1000 array ~50% populated with 1's in roughly 1/10 of the time it took my RTX-2070 Super to run the same benchmark. IN a Google Colab environment, the two-core Xeon performed the benchmark 5x faster than its Tesla T4 GPU. Why is this and what can we do about it?
+### But wait... there's more! 
+
+While this version is faster than the initial version, we find - to my surprise - that since we've made the switch to use CuPy when possible, that the GPU-accelerated version now runs ***slower*** than its CPU equivalent; that is, the NumPy version is faster than its CuPy counterpart. In fact, my i9-10980HK ran a stable label benchmark looping 300 times on a 1000x1000 array ~50% populated with 1's in roughly 1/10 of the time it took my RTX-2070 Super to run the same benchmark. IN a Google Colab environment, the two-core Xeon performed the benchmark 5x faster than its Tesla T4 GPU. Why is this and what can we do about it?
 
 1. Overhead of GPU Kernel Launches vs. Workload per Kernel:
 - The Loop in _scan_runs_rowwise_left_to_right: This is the most likely culprit. The function contains a Python for loop:
