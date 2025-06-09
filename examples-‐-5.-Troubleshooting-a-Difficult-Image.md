@@ -1,4 +1,4 @@
-Sometimes some combination of input file size and processing/output options can result in a final output that is unsatisfying due to some missing detail, too much detail, or in some cases as we will work through here, the initial result is indiscernible nonsense or apparently even nothing.
+### Sometimes some combination of input file size and processing/output options can result in a final output that is unsatisfying due to some missing detail, too much detail, or in some cases as we will work through here, the initial result is indiscernible nonsense or apparently even nothing.
 
 Our input image will be a very simple b&w low-detail logo:
 
