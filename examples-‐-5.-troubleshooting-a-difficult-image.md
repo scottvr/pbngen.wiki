@@ -6,7 +6,7 @@ Our input image will be a very simple b&w low-detail logo:
 
 ![amdg logo](https://github.com/scottvr/pbngen/blob/3afcf181ed3b364b3a81ba78b64844435f1cc286/assets/amdg-logo-black.png)
 
-You can see that the image above is not exactly a crisp vector logo (of course, I mean above and beyond the fact that it is a raster image) and it's kinda "sloppy" in some places. Nevertheless and perhaps even because of this, it is what we wish to paint.
+You can see that the image above is not exactly a crisp vector logo (of course, I mean above and beyond the fact that it is a raster image) and it's kinda "sloppy" in some places. Nevertheless, it is what we wish to paint.
 
 So let's try with a simple command:
 ``` bash
