@@ -14,7 +14,7 @@ python pbngen.py \
     --font-size 8 \
     --dpi 72 \
     --filter painterly-med  \
-    --complexity master \
+    --preset master \
     --bpp 8 \
     --no-frequency-sort-palette \
     --num-brushes 3 \
