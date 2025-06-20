@@ -10,13 +10,13 @@ You'll see that this image has a little more detail than the "dummy" image we us
 python pbngen.py \
     maximo-clippy.png maximo-6-out \
     --canvas-size 5x7in \
-    --complexity beginner \
+    --preset beginner \
     --num-colors 6 \
     --font-size 10 \
     --dpi 150 
 ```
 
-The `-y` option tells pbngen to overwrite any existing files in the output directory `maximo-6-out`, we've specified a canvas size of 5x7", a font-size of 10 and a DPI of 150. This image is not too complex so we'll use sensible defaults with `--complexity beginner` for any unspecified options. Our output files:
+The `-y` option tells pbngen to overwrite any existing files in the output directory `maximo-6-out`, we've specified a canvas size of 5x7", a font-size of 10 and a DPI of 150. This image is not too complex so we'll use sensible defaults with `--preset beginner` for any unspecified options. Our output files:
 
 This time we have a new one we didn't see before in our output directory,
 
