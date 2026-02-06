@@ -1,3 +1,4 @@
+
 ### Here we will use one of the painterly filters, creating a complex pbn canvas which we will variously fill with palette index overlays and explain how the presets work. A lot will be covered but this is where you'll really learn to leverage the power of the command-line options.
 
 `our source image, skull_render.png`
@@ -56,3 +57,10 @@ Wow! That's quite a lot. It's detailed, and there are tons of labels fit nicely 
 You may have also noticed that there seems to be fewer regions in this latest output. Good eye! That version has 23 regions and thus 23 labels. This isn't a result of our font-size change, though it is a result of our painterly filters being non-deterministic. That is, there is some bit of randomness to achieve that painterly look, so the number of regions will vary per invocation of pbngen with such a filter. This is where sometimes you will want to run it multiple times, with different output directories to save a few candidates and pick your favorite for printing and painting. 
 
 Go on now and experiment a bit!
+
+Update: here is a quick physical painting based on this tutorial, cheap brush, black and white paints, on regular printer paper. Just cuz I felt like all of this technical talk without any analog output was a bit empty.  
+
+
+![physical painting from pbngen output](https://github.com/user-attachments/assets/3a1354e0-fe47-4ca4-a124-b6fdbe03cbfc)
+
+If you paint something using pbngen, I'd love to see it!
